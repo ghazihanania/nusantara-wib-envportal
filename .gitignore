@@ -1,0 +1,8 @@
+data/
+logs/
+*.log
+*.lock
+*.tar.gz
+*.sha256
+*.tmp
+.DS_Store
