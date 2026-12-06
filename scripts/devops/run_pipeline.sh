@@ -15,16 +15,12 @@ MONITOR_SCRIPT="${BASE_DIR}/scripts/devops/monitor_resource.sh"
 GENERATE_WEB_SCRIPT="${BASE_DIR}/web/generate_web.sh"
 
 mkdir -p "${LOG_DIR}"
-
 log_msg() {
-    local level="$1"
-    local message="$2"
     local ts
     ts="$(TZ='Asia/Jakarta' date '+%Y-%m-%d %H:%M:%S WIB')"
-    printf '[%s] [%s] %s\n' "${ts}" "${level}" "${message}" >> "${PIPELINE_LOG}"
+    printf '[%s] [%s] %s\n' "${ts}" "$1" "$2" >> "${PIPELINE_LOG}"
     chmod 640 "${PIPELINE_LOG}" 2>/dev/null || true
 }
-
 exec 200>"${LOCK_FILE}"
 if ! flock -n 200; then
     log_msg "WARN" "Pipeline masih berjalan (terkunci di ${LOCK_FILE}), siklus ini dilewati."
@@ -34,37 +30,23 @@ fi
 START_EPOCH="$(date +%s)"
 log_msg "INFO" "Memulai eksekusi pipeline Nusantara-WIB EnvPortal..."
 
-if ! bash "${CHECK_NET_SCRIPT}"; then
-    DURATION=$(( $(date +%s) - START_EPOCH ))
-    log_msg "ERROR" "Gagal pada tahap check_network.sh (durasi: ${DURATION}s). Data lama dipertahankan."
-    bash "${MONITOR_SCRIPT}" "FAILED_NETWORK" "${DURATION}"
-    exit 1
-fi
-
-if ! bash "${INGEST_SCRIPT}"; then
-    DURATION=$(( $(date +%s) - START_EPOCH ))
-    log_msg "ERROR" "Gagal pada tahap ingest.sh (durasi: ${DURATION}s)."
-    bash "${MONITOR_SCRIPT}" "FAILED_INGEST" "${DURATION}"
-    exit 1
-fi
-
-if ! bash "${TRANSFORM_SCRIPT}"; then
-    DURATION=$(( $(date +%s) - START_EPOCH ))
-    log_msg "ERROR" "Gagal pada tahap transform.sh (durasi: ${DURATION}s)."
-    bash "${MONITOR_SCRIPT}" "FAILED_TRANSFORM" "${DURATION}"
-    exit 1
-fi
+for step in "check_network.sh:FAILED_NETWORK" "ingest.sh:FAILED_INGEST" "transform.sh:FAILED_TRANSFORM"; do
+    script_name="${step%%:*}"
+    fail_status="${step##*:}"
+    if ! bash "${BASE_DIR}/scripts/pipeline/${script_name}"; then
+        DURATION=$(( $(date +%s) - START_EPOCH ))
+        log_msg "ERROR" "Gagal pada tahap ${script_name} (durasi: ${DURATION}s)."
+        bash "${MONITOR_SCRIPT}" "${fail_status}" "${DURATION}"
+        exit 1
+    fi
+done
 
 DURATION=$(( $(date +%s) - START_EPOCH ))
 bash "${MONITOR_SCRIPT}" "SUCCESS" "${DURATION}"
 log_msg "INFO" "Pipeline data selesai dengan status SUCCESS dalam ${DURATION}s."
 
 if [[ -x "${GENERATE_WEB_SCRIPT}" ]]; then
-    if "${GENERATE_WEB_SCRIPT}"; then
-        log_msg "INFO" "Portal web berhasil dirender ulang via generate_web.sh."
-    else
-        log_msg "WARN" "generate_web.sh mengembalikan exit code non-zero."
-    fi
+    "${GENERATE_WEB_SCRIPT}" && log_msg "INFO" "Portal web berhasil dirender ulang." || log_msg "WARN" "generate_web.sh gagal."
 else
     log_msg "INFO" "Melewati render web: ${GENERATE_WEB_SCRIPT} belum ada atau belum executable."
 fi
