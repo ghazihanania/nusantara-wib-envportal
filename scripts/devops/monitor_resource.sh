@@ -15,7 +15,6 @@ RESOURCE_ENV="${LOG_DIR}/resource_latest.env"
 TMP_ENV="${RESOURCE_ENV}.tmp.$$"
 
 mkdir -p "${LOG_DIR}"
-
 LAST_RUN_TIME="$(TZ='Asia/Jakarta' date '+%Y-%m-%d %H:%M:%S WIB')"
 
 CPU_USAGE_PCT="$(top -bn1 | awk -F',' '/%Cpu/ {
