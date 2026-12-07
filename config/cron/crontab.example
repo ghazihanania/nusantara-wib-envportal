@@ -1,0 +1,15 @@
+# ==============================================================================
+# Crontab Konfigurasi Produksi — Nusantara-WIB EnvPortal
+# Jalankan sebagai user biasa anggota grup 'datateam' dan 'adm' (tanpa sudo/root)
+# Cara pasang: crontab /opt/nusantara-portal/config/cron/crontab.example
+# ==============================================================================
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+LC_ALL=C
+
+# 1. Orkestrasi Pipeline Data & Monitoring Resource (Setiap 15 menit)
+*/15 * * * * /opt/nusantara-portal/scripts/devops/run_pipeline.sh >> /opt/nusantara-portal/logs/pipeline.log 2>&1
+
+# 2. Backup Otomatis Terverifikasi SHA-256 & Rotasi Arsip (Setiap awal jam)
+0 * * * * /opt/nusantara-portal/scripts/sysadmin/backup.sh >> /opt/nusantara-portal/logs/backup.log 2>&1
