@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+
+BARE_REPO="/srv/git/nusantara-portal.git"
+BASE_DIR="/opt/nusantara-portal"
+WEB_ROOT="/var/www/nusantara-portal"
+LOG_FILE="/opt/nusantara-portal/logs/deploy.log"
+
+mkdir -p \
+    "${BASE_DIR}/scripts" \
+    "${BASE_DIR}/web" \
+    "${BASE_DIR}/config" \
+    "${BASE_DIR}/logs" \
+    "${WEB_ROOT}/downloads"
+
+get_timestamp_wib() {
+    TZ="Asia/Jakarta" date "+%Y-%m-%d %H:%M:%S WIB"
+}
+
+while read -r oldrev newrev refname; do
+    # Hanya jalankan auto-deploy jika push mengarah ke branch main
+    if [[ "$refname" != "refs/heads/main" ]]; then
+        echo "[INFO] Mengabaikan push ke $refname (auto-deploy hanya aktif untuk refs/heads/main)."
+        continue
+    fi
+
+    # Abaikan jika branch dihapus (newrev seluruhnya nol)
+    if [[ "$newrev" == "0000000000000000000000000000000000000000" ]]; then
+        continue
+    fi
+
+    SHORT_HASH=$(git --git-dir="$BARE_REPO" rev-parse --short "$newrev")
+    TMP_DIR=$(mktemp -d)
+    trap 'rm -rf "$TMP_DIR"' EXIT
+
+    echo "[DEPLOY] Mengekstrak commit ${SHORT_HASH} ke staging sementara..."
+    git --git-dir="$BARE_REPO" archive "$newrev" | tar -x -C "$TMP_DIR"
+
+    # Quality Gate Lapis 2: Validasi seluruh script .sh sebelum deploy
+    echo "[DEPLOY] Memvalidasi syntax seluruh file .sh di staging..."
+    VALIDATION_FAILED=0
+    while IFS= read -r -d '' sh_file; do
+        if ! bash -n "$sh_file"; then
+            echo "[ERROR] Syntax error pada: ${sh_file#"$TMP_DIR"/}" >&2
+            VALIDATION_FAILED=1
+        fi
+    done < <(find "$TMP_DIR" \( -path "$TMP_DIR/scripts/*" -o -path "$TMP_DIR/web/*" \) -type f -name '*.sh' -print0)
+
+    if (( VALIDATION_FAILED != 0 )); then
+        TS=$(get_timestamp_wib)
+        echo "${TS} | commit=${SHORT_HASH} | [ERROR] Deploy aborted: bash -n validation failed" >> "$LOG_FILE"
+        echo "[DEPLOY ABORTED] Validasi syntax gagal! Produksi tidak diubah." >&2
+        exit 1
+    fi
+
+    # Deploy aman tanpa menyentuh /opt/nusantara-portal/data/ maupun /var/www/nusantara-portal/downloads/
+    echo "[DEPLOY] Menyinkronkan file ke ${BASE_DIR}..."
+    if [[ -d "${TMP_DIR}/scripts" ]]; then
+        rsync -a --delete "${TMP_DIR}/scripts/" "${BASE_DIR}/scripts/"
+    fi
+    if [[ -d "${TMP_DIR}/web" ]]; then
+        rsync -a --delete "${TMP_DIR}/web/" "${BASE_DIR}/web/"
+    fi
+    if [[ -d "${TMP_DIR}/config" ]]; then
+        rsync -a "${TMP_DIR}/config/" "${BASE_DIR}/config/"
+    fi
+
+    # Terapkan izin eksekusi ketat 750 untuk semua script .sh
+    find "${BASE_DIR}/scripts" "${BASE_DIR}/web" -type f -name '*.sh' -exec chmod 750 {} +
+
+    # Salin style.css ke web root jika tersedia
+    if [[ -f "${BASE_DIR}/web/style.css" ]]; then
+        cp "${BASE_DIR}/web/style.css" "${WEB_ROOT}/style.css"
+        chmod 644 "${WEB_ROOT}/style.css"
+    fi
+
+    # Render ulang portal web secara otomatis jika generate_web.sh sudah executable
+    if [[ -x "${BASE_DIR}/web/generate_web.sh" ]]; then
+        echo "[DEPLOY] Menjalankan generate_web.sh..."
+        "${BASE_DIR}/web/generate_web.sh"
+    else
+        echo "[INFO] /opt/nusantara-portal/web/generate_web.sh belum ada atau belum executable, melewati render web."
+    fi
+
+    # Post-Deploy Smoke Test ke Apache port 8080
+    HTTP_CODE=$(curl -sS --max-time 5 -o /dev/null -w "%{http_code}" "http://localhost:8080/" 2>/dev/null || true)
+    HTTP_CODE="${HTTP_CODE:-000}"
+    if [[ "$HTTP_CODE" == "200" ]]; then
+        HEALTH_STATUS="HEALTH=HTTP_200_OK"
+    else
+        HEALTH_STATUS="HEALTH=HTTP_${HTTP_CODE}_WARN"
+    fi
+
+    TS=$(get_timestamp_wib)
+    LOG_ENTRY="${TS} | commit=${SHORT_HASH} | [SUCCESS] Deployed to ${BASE_DIR} | ${HEALTH_STATUS}"
+    echo "$LOG_ENTRY" >> "$LOG_FILE"
+
+    echo "============================================================"
+    echo "[DEPLOY SUCCESS] Commit ${SHORT_HASH} berhasil di-deploy!"
+    echo "Waktu  : ${TS}"
+    echo "Status : ${HEALTH_STATUS}"
+    echo "============================================================"
+
+    rm -rf "$TMP_DIR"
+    trap - EXIT
+done
+
+exit 0

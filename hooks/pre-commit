@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+
+MAX_BYTES=2097152 # 2 MB
+
+# 1. Validasi syntax bash -n untuk semua file .sh di staging
+STAGED_SH=$(git diff --cached --name-only --diff-filter=ACM | grep '\.sh$' || true)
+
+if [[ -n "$STAGED_SH" ]]; then
+    while IFS= read -r file; do
+        if [[ -f "$file" ]]; then
+            if ! bash -n "$file"; then
+                echo "[PRE-COMMIT REJECTED] Error syntax Bash terdeteksi pada file: $file" >&2
+                echo "Perbaiki error syntax di atas sebelum melakukan commit." >&2
+                exit 1
+            fi
+        fi
+    done <<< "$STAGED_SH"
+fi
+
+# 2. Cek ukuran seluruh file di staging (tolak jika > 2 MB)
+STAGED_ALL=$(git diff --cached --name-only --diff-filter=ACM || true)
+
+if [[ -n "$STAGED_ALL" ]]; then
+    while IFS= read -r file; do
+        if [[ -f "$file" ]]; then
+            FILE_SIZE=$(wc -c < "$file" | tr -d '[:space:]')
+            if (( FILE_SIZE > MAX_BYTES )); then
+                echo "[PRE-COMMIT REJECTED] File '$file' berukuran ${FILE_SIZE} byte (melebihi batas maksimal 2 MB / ${MAX_BYTES} byte)." >&2
+                echo "Hapus file besar/arsip/log dari staging (git reset HEAD \"$file\") sebelum commit." >&2
+                exit 1
+            fi
+        fi
+    done <<< "$STAGED_ALL"
+fi
+
+echo "[PRE-COMMIT OK] Validasi syntax .sh dan batas ukuran file (< 2 MB) lulus."
+exit 0

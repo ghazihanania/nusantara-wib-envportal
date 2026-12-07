@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nusantara-WIB EnvPortal — Cuaca, Kualitas Udara &amp; Server</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 1. Strip Koordinat Stasiun WIB & Header Utama -->
+  <div class="top-strip">
+    <div class="top-strip-inner">
+      <div>
+        STASIUN WIB (UTC+7)<span class="strip-sep">|</span>MOJOKERTO 7.47&deg;S 112.43&deg;E<span class="strip-sep">&middot;</span>JAKARTA 6.21&deg;S 106.85&deg;E<span class="strip-sep">&middot;</span>BENGKULU 3.79&deg;S 102.26&deg;E
+      </div>
+      <div>NATIVE LINUX PIPELINE &middot; APACHE :8080</div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <svg class="brand-emblem" width="38" height="38" viewBox="0 0 38 38" role="img" aria-label="Logo Nusantara-WIB EnvPortal">
+          <rect x="1" y="1" width="36" height="36" rx="6" fill="#173a5c" stroke="#38bdf8" stroke-width="1.4"/>
+          <circle cx="19" cy="18" r="10" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-dasharray="2.5,2"/>
+          <line x1="19" y1="5" x2="19" y2="11" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="19" y1="25" x2="19" y2="31" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="6" y1="18" x2="12" y2="18" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="26" y1="18" x2="32" y2="18" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+          <polyline fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="10,21 15,15 19,19 24,13 28,17"/>
+          <circle cx="24" cy="13" r="2.2" fill="#fb923c"/>
+        </svg>
+        <div class="brand-block">
+          <h1>Nusantara-WIB EnvPortal</h1>
+          <p class="brand-subtitle">Portal Monitoring Cuaca, Kualitas Udara 3 Tipologi Wilayah WIB &amp; Kesehatan Server Debian</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="meta-badge">Update: {{LAST_UPDATED}}</span>
+        <span class="dq-badge {{DQ_CLASS}}"><span class="dq-dot"></span>Data Quality: {{DQ_STATUS}} ({{DQ_ROWS_VALID}} baris)</span>
+        <span class="meta-badge">Historis: {{HISTORY_RECORDS_TODAY}} entri</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 2. Auto-Alert Banner Kualitas Udara -->
+    <section class="alert-banner {{ALERT_CLASS}}" role="status" aria-label="Status Peringatan Kualitas Udara">
+      <svg class="alert-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <span class="alert-tag">ALERT: {{ALERT_LEVEL}}</span>
+      <p class="alert-text">{{ALERT_MESSAGE}}</p>
+    </section>
+
+    <!-- 3. 5 Kartu KPI Ringkas -->
+    <section class="kpi-grid" aria-label="Ringkasan Indikator Utama">
+      <div class="kpi-card kpi-hot">
+        <div class="kpi-top">
+          <span class="kpi-label">Suhu Terpanas</span>
+          <svg class="kpi-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d95f02" stroke-width="2" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+        </div>
+        <span class="kpi-value">{{HOTTEST_TEMP}}&deg;C</span>
+        <span class="kpi-sub">{{HOTTEST_CITY}}</span>
+      </div>
+      <div class="kpi-card kpi-cool">
+        <div class="kpi-top">
+          <span class="kpi-label">Suhu Tersejuk</span>
+          <svg class="kpi-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" aria-hidden="true"><path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07L19.07 4.93"/></svg>
+        </div>
+        <span class="kpi-value">{{COOLEST_TEMP}}&deg;C</span>
+        <span class="kpi-sub">{{COOLEST_CITY}}</span>
+      </div>
+      <div class="kpi-card kpi-avg">
+        <div class="kpi-top">
+          <span class="kpi-label">Rata-rata WIB</span>
+          <svg class="kpi-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f2942" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+        </div>
+        <span class="kpi-value">{{AVG_TEMP_ALL}}&deg;C</span>
+        <span class="kpi-sub">3 wilayah pantau</span>
+      </div>
+      <div class="kpi-card kpi-aqi">
+        <div class="kpi-top">
+          <span class="kpi-label">US AQI Tertinggi</span>
+          <svg class="kpi-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        </div>
+        <span class="kpi-value">{{HIGHEST_AQI}}</span>
+        <span class="kpi-sub">{{HIGHEST_AQI_CITY}}</span>
+      </div>
+      <div class="kpi-card kpi-clean">
+        <div class="kpi-top">
+          <span class="kpi-label">Udara Terbersih</span>
+          <svg class="kpi-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <span class="kpi-value">{{CLEANEST_AQI}}</span>
+        <span class="kpi-sub">{{CLEANEST_AQI_CITY}}</span>
+      </div>
+    </section>
+
+    <!-- 4. Seksi 01: Tiga Kartu Kondisi Kota -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="sec-num">01</span>
+          <h2 class="section-title">Kondisi Cuaca &amp; Kualitas Udara Saat Ini</h2>
+        </div>
+        <p class="section-note">Sumber: current_env_latest.csv &middot; Spektrum US AQI 5 zona (0&ndash;300)</p>
+      </div>
+      <div class="city-grid">
+        <!--CITY_CARDS-->
+      </div>
+    </section>
+
+    <!-- 5. Seksi 02: Dinamika 24 Jam (Suhu & Kelembapan) + Partikulat PM2.5/PM10 -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="sec-num">02</span>
+          <h2 class="section-title">Dinamika Cuaca 24 Jam &amp; Analisis Partikulat</h2>
+        </div>
+        <p class="section-note">Vektor SVG murni dari Bash + awk (hourly_weather_latest.csv &amp; current_env_latest.csv)</p>
+      </div>
+      <div class="viz-stack">
+        <article class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Kurva Tren Suhu Per Jam (00:00 &ndash; 23:00 WIB)</h3>
+            <span class="panel-tag">Area kuning = Siang 06:00&ndash;18:00 WIB</span>
+          </div>
+          <!--HOURLY_TEMP_SVG-->
+        </article>
+
+        <div class="two-col">
+          <article class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">Tren Kelembapan Relatif 24 Jam (% RH)</h3>
+              <span class="panel-tag">hourly_weather_latest.csv</span>
+            </div>
+            <!--HOURLY_HUM_SVG-->
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">Konsentrasi Partikulat PM2.5 vs PM10 (&micro;g/m&sup3;)</h3>
+              <span class="panel-tag">Garis putus = Ambang WHO 24 jam</span>
+            </div>
+            <!--PM_CHART_SVG-->
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Seksi 03: Rentang Suhu Harian & Perbandingan US AQI -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="sec-num">03</span>
+          <h2 class="section-title">Rentang Suhu Harian &amp; Perbandingan Indeks Polusi</h2>
+        </div>
+        <p class="section-note">Plot rentang Min&ndash;Rata2&ndash;Maks &amp; bar chart horizontal CSS murni</p>
+      </div>
+      <div class="two-col">
+        <article class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Rentang Suhu Harian (Min &mdash; Rata2 &mdash; Maks)</h3>
+            <span class="panel-tag">Skala 15&deg;C &ndash; 40&deg;C &middot; titik = rata2</span>
+          </div>
+          <div class="bar-list">
+            <!--TEMP_RANGE_BARS-->
+          </div>
+          <div class="bar-axis">
+            <span>15&deg;C</span>
+            <span>20&deg;C</span>
+            <span>25&deg;C</span>
+            <span>30&deg;C</span>
+            <span>35&deg;C</span>
+            <span>40&deg;C</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Perbandingan Kualitas Udara (US AQI)</h3>
+            <span class="panel-tag">Batas Tidak Sehat: 150</span>
+          </div>
+          <div class="bar-list">
+            <!--AQI_BARS-->
+          </div>
+          <div class="bar-axis">
+            <span>0</span>
+            <span>50</span>
+            <span>100</span>
+            <span class="axis-danger">150 Batas</span>
+            <span>200</span>
+            <span>300+</span>
+          </div>
+          <div class="aqi-zone-legend">
+            <span class="az-item"><span class="az-dot" style="background:#16a34a;"></span>0&ndash;50 Baik</span>
+            <span class="az-item"><span class="az-dot" style="background:#eab308;"></span>51&ndash;100 Sedang</span>
+            <span class="az-item"><span class="az-dot" style="background:#ea580c;"></span>101&ndash;150 Sensitif</span>
+            <span class="az-item"><span class="az-dot" style="background:#dc2626;"></span>151&ndash;200 Tidak Sehat</span>
+            <span class="az-item"><span class="az-dot" style="background:#7c3aed;"></span>&gt;200 Sangat</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 7. Seksi 04: Tabel Ringkasan Statistik Harian -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="sec-num">04</span>
+          <h2 class="section-title">Ringkasan Statistik Harian</h2>
+        </div>
+        <p class="section-note">Agregasi otomatis harian dari stats_summary.csv</p>
+      </div>
+      <div class="table-wrap">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Kota</th>
+              <th class="num">Min (&deg;C)</th>
+              <th class="num">Maks (&deg;C)</th>
+              <th class="num">Rata2 (&deg;C)</th>
+              <th class="num">Lembap (%)</th>
+              <th class="num">Angin Maks</th>
+              <th class="num">PM2.5</th>
+              <th class="num">US AQI</th>
+              <th>Kategori AQI</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!--STATS_ROWS-->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. Seksi 05: Monitoring Trafik Apache & Kesehatan Server Debian -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="sec-num">05</span>
+          <h2 class="section-title">Monitoring Trafik Apache &amp; Kesehatan Server Debian</h2>
+        </div>
+        <p class="section-note">Port 8080 terisolasi &middot; Zero-Root Cron (datateam + adm) &middot; Lock flock</p>
+      </div>
+      <div class="two-col">
+        <article class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Trafik Web Server Apache</h3>
+            <span class="panel-tag">/var/log/apache2/access.log</span>
+          </div>
+          <div class="traffic-grid">
+            <div class="t-box">
+              <span class="t-lbl">Total</span>
+              <span class="t-val">{{WEB_TOTAL_REQ}}</span>
+            </div>
+            <div class="t-box">
+              <span class="t-lbl">2xx OK</span>
+              <span class="t-val t-2xx">{{WEB_STATUS_2XX}}</span>
+            </div>
+            <div class="t-box">
+              <span class="t-lbl">4xx Err</span>
+              <span class="t-val t-4xx">{{WEB_STATUS_4XX}}</span>
+            </div>
+            <div class="t-box">
+              <span class="t-lbl">5xx Err</span>
+              <span class="t-val t-5xx">{{WEB_STATUS_5XX}}</span>
+            </div>
+            <div class="t-box">
+              <span class="t-lbl">Unique IP</span>
+              <span class="t-val">{{WEB_UNIQUE_IPS}}</span>
+            </div>
+          </div>
+          <div class="http-bar" aria-label="Proporsi status HTTP Apache">
+            <div class="hb-2xx" style="width: {{WEB_2XX_PCT}}%;"></div>
+            <div class="hb-4xx" style="width: {{WEB_4XX_PCT}}%;"></div>
+            <div class="hb-5xx" style="width: {{WEB_5XX_PCT}}%;"></div>
+            <div class="hb-empty" style="width: {{WEB_EMPTY_PCT}}%;"></div>
+          </div>
+          <div class="http-pct-row">
+            <span>2xx: <strong>{{WEB_2XX_PCT}}%</strong></span>
+            <span>4xx: <strong>{{WEB_4XX_PCT}}%</strong></span>
+            <span>5xx: <strong>{{WEB_5XX_PCT}}%</strong></span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv-item">
+              <span class="kv-key">Top Client IP</span>
+              <span class="kv-val">{{WEB_TOP_IP}}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-key">Top Request Path</span>
+              <span class="kv-val">{{WEB_TOP_PATH}}</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Kesehatan Host Server Debian</h3>
+            <span class="status-badge {{PIPELINE_STATUS_CLASS}}">{{PIPELINE_STATUS}}</span>
+          </div>
+          <div class="res-list">
+            <div class="res-item">
+              <div class="res-top">
+                <span class="res-lbl">CPU Usage</span>
+                <span class="res-val">{{CPU_USAGE_PCT}}%</span>
+              </div>
+              <div class="res-track">
+                <div class="res-fill {{CPU_BAR_CLASS}}" style="width: {{CPU_BAR_W}}%;"></div>
+              </div>
+            </div>
+            <div class="res-item">
+              <div class="res-top">
+                <span class="res-lbl">RAM Usage</span>
+                <span class="res-val">{{RAM_USED_MB}} / {{RAM_TOTAL_MB}} MB ({{RAM_USAGE_PCT}}%)</span>
+              </div>
+              <div class="res-track">
+                <div class="res-fill {{RAM_BAR_CLASS}}" style="width: {{RAM_BAR_W}}%;"></div>
+              </div>
+            </div>
+            <div class="res-item">
+              <div class="res-top">
+                <span class="res-lbl">Disk Usage (/)</span>
+                <span class="res-val">{{DISK_USAGE_PCT}}%</span>
+              </div>
+              <div class="res-track">
+                <div class="res-fill {{DISK_BAR_CLASS}}" style="width: {{DISK_BAR_W}}%;"></div>
+              </div>
+            </div>
+          </div>
+          <table class="meta-table">
+            <tr>
+              <td>Eksekusi Terakhir</td>
+              <td>{{LAST_RUN_TIME}}</td>
+            </tr>
+            <tr>
+              <td>Durasi Pipeline</td>
+              <td>{{PIPELINE_DURATION_SEC}} detik</td>
+            </tr>
+            <tr>
+              <td>Backup Terakhir</td>
+              <td>{{LAST_BACKUP_FILE}}</td>
+            </tr>
+          </table>
+        </article>
+      </div>
+    </section>
+
+    <!-- 9. Seksi 06: Arsitektur Medallion & Unduh 5 Dataset Bersih (CSV) -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="sec-num">06</span>
+          <h2 class="section-title">Alur Medallion &amp; Unduh Dataset Bersih (CSV)</h2>
+        </div>
+        <p class="section-note">File siap unduh di /var/www/nusantara-portal/downloads/</p>
+      </div>
+
+      <div class="medallion-strip" aria-label="Ringkasan Arsitektur Medallion Native Linux">
+        <div class="med-stage med-bronze">
+          <span class="med-title">BRONZE &middot; RAW INGESTION</span>
+          <span class="med-desc">raw/YYYY/MM/DD &mdash; Open-Meteo JSON + Apache access.log</span>
+        </div>
+        <div class="med-arrow" aria-hidden="true">&rarr;</div>
+        <div class="med-stage med-silver">
+          <span class="med-title">SILVER &middot; CLEANED &amp; DQ GATE</span>
+          <span class="med-desc">processed/YYYY/MM/DD &mdash; 24 Jam Hourly + History Idempoten</span>
+        </div>
+        <div class="med-arrow" aria-hidden="true">&rarr;</div>
+        <div class="med-stage med-gold">
+          <span class="med-title">GOLD &middot; SUMMARY &amp; PORTAL</span>
+          <span class="med-desc">summary/ &mdash; Statistik Harian, Auto-Alert &amp; Web Apache :8080</span>
+        </div>
+      </div>
+
+      <div class="dl-grid">
+        <a class="dl-card" href="downloads/current_env_latest.csv" download>
+          <div>
+            <span class="dl-layer">GOLD &middot; 3 KOTA</span>
+            <p class="dl-file">current_env_latest.csv</p>
+            <p class="dl-desc">Cuaca &amp; kualitas udara terkini 3 wilayah WIB.</p>
+          </div>
+          <span class="dl-action">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Unduh CSV
+          </span>
+        </a>
+        <a class="dl-card" href="downloads/hourly_weather_latest.csv" download>
+          <div>
+            <span class="dl-layer">SILVER &middot; 24 JAM</span>
+            <p class="dl-file">hourly_weather_latest.csv</p>
+            <p class="dl-desc">Data cuaca &amp; kelembapan per jam (72 baris).</p>
+          </div>
+          <span class="dl-action">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Unduh CSV
+          </span>
+        </a>
+        <a class="dl-card" href="downloads/stats_summary.csv" download>
+          <div>
+            <span class="dl-layer">GOLD &middot; STATS</span>
+            <p class="dl-file">stats_summary.csv</p>
+            <p class="dl-desc">Statistik min, maks, rata-rata &amp; AQI harian.</p>
+          </div>
+          <span class="dl-action">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Unduh CSV
+          </span>
+        </a>
+        <a class="dl-card" href="downloads/history_env_latest.csv" download>
+          <div>
+            <span class="dl-layer">SILVER &middot; HISTORIS</span>
+            <p class="dl-file">history_env_latest.csv</p>
+            <p class="dl-desc">Akumulasi historis per siklus cron (anti-duplikat).</p>
+          </div>
+          <span class="dl-action">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Unduh CSV
+          </span>
+        </a>
+        <a class="dl-card" href="downloads/apache_traffic_latest.csv" download>
+          <div>
+            <span class="dl-layer">LOG &middot; APACHE</span>
+            <p class="dl-file">apache_traffic_latest.csv</p>
+            <p class="dl-desc">Ringkasan request, status 2xx&ndash;5xx, top IP &amp; path.</p>
+          </div>
+          <span class="dl-action">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Unduh CSV
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 10. Footer -->
+    <footer class="site-footer">
+      <span><strong>Nusantara-WIB EnvPortal</strong> &mdash; Mini Project WSOJ, Sains Data Terapan PENS</span>
+      <span class="mono">Bash &middot; jq &middot; awk &middot; Cron + flock &middot; Apache :8080 &middot; Git Hooks &middot; Zero JS/CDN</span>
+    </footer>
+
+  </main>
+</body>
+</html>
