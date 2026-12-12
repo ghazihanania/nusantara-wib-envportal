@@ -51,7 +51,7 @@ fetch_json() {
 
     rm -f "$tmp_file"
 
-    if ! curl -fsS --max-time 20 --retry 3 --retry-delay 2 "$url" -o "$tmp_file"; then
+    if ! curl -4 -fsS --connect-timeout 10 --max-time 25 --retry 3 --retry-delay 2 "$url" -o "$tmp_file"; then
         rm -f "$tmp_file"
         log "ERROR" "Gagal mengunduh ${label} dari Open-Meteo API"
         return 1

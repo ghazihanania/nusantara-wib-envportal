@@ -61,7 +61,7 @@ check_http() {
     local url="$2"
     local http_code="000"
 
-    http_code=$(curl -sS --max-time 10 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null) || http_code="000"
+    http_code=$(curl -4 -sS --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 2 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null) || http_code="000"
 
     if [[ "$http_code" == "200" ]]; then
         log "INFO" "HTTP OK: ${label} mengembalikan status ${http_code}"
