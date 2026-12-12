@@ -7,6 +7,7 @@
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 LC_ALL=C
+TZ=Asia/Jakarta
 
 # 1. Orkestrasi Pipeline Data & Monitoring Resource (Setiap 15 menit)
 */15 * * * * /opt/nusantara-portal/scripts/devops/run_pipeline.sh >> /opt/nusantara-portal/logs/pipeline.log 2>&1

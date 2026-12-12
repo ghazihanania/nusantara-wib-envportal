@@ -2,6 +2,7 @@
 set -euo pipefail
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export LC_ALL=C
+export TZ="Asia/Jakarta"
 
 BASE_DIR="/opt/nusantara-portal"
 BACKUP_DIR="/var/backups/nusantara-portal"

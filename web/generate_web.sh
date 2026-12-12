@@ -2,6 +2,7 @@
 set -euo pipefail
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export LC_ALL=C
+export TZ="Asia/Jakarta"
 shopt -u patsub_replacement 2>/dev/null || true
 
 # ==============================================================================

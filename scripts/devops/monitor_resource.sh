@@ -2,6 +2,7 @@
 set -euo pipefail
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export LC_ALL=C
+export TZ="Asia/Jakarta"
 
 STATUS="${1:-SUCCESS}"
 DURATION_SEC="${2:-0}"
@@ -13,8 +14,8 @@ RESOURCE_ENV="${LOG_DIR}/resource_latest.env"
 TMP_ENV="${RESOURCE_ENV}.tmp.$$"
 
 mkdir -p "${LOG_DIR}"
-LAST_RUN_TIME="$(TZ='Asia/Jakarta' date '+%Y-%m-%d %H:%M:%S WIB')"
-CPU_USAGE_PCT="$(top -bn1 | awk -F',' '/%Cpu/ {for(i=1;i<=NF;i++) if($i ~ /id/) {gsub(/[^0-9.]/,"",$i); printf "%.1f", 100 - $i; exit}}')"
+LAST_RUN_TIME="$(date '+%Y-%m-%d %H:%M:%S WIB')"
+CPU_USAGE_PCT="$(top -bn1 | awk -F',' '/%Cpu/ && !done {for(i=1;i<=NF;i++) if($i ~ /id/) {gsub(/[^0-9.]/,"",$i); printf "%.1f", 100 - $i; done=1}}')"
 CPU_USAGE_PCT="${CPU_USAGE_PCT:-0.0}"
 DISK_USAGE_PCT="$(df -P / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')"
 DISK_USAGE_PCT="${DISK_USAGE_PCT:-0}"
@@ -41,6 +42,3 @@ LAST_BACKUP_FILE="${LAST_BACKUP_FILE}"
 ENV_EOF
 chmod 640 "${TMP_ENV}"
 mv -f "${TMP_ENV}" "${RESOURCE_ENV}"
-RAM_TOTAL_MB="$(free -m | awk '/^Mem:/ {print $2}')"
-RAM_USED_MB="$(free -m | awk '/^Mem:/ {print $3}')"
-RAM_USAGE_PCT="$(free -m | awk '/^Mem:/ {printf "%.1f", ($2>0)?($3/$2)*100:0}')"
